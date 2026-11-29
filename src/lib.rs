@@ -3,6 +3,7 @@ pub mod database;
 pub mod jwt;
 pub mod kafka;
 pub mod probe;
+#[rustfmt::skip]
 pub mod probe_capnp;
 
 use axum::{
@@ -52,10 +53,7 @@ pub fn create_client_app(state: AppState) -> Router {
             "/measurement/{id}/status",
             get(get_measurement_status_handler),
         )
-        .route(
-            "/measurement/{id}/cancel",
-            post(cancel_measurement_handler),
-        )
+        .route("/measurement/{id}/cancel", post(cancel_measurement_handler))
         // .route("/admin/user-limit", post(set_user_limit))
         // .route("/admin/user-limit/:user_id", get(get_user_limit))
         .layer(axum::middleware::from_fn_with_state(
@@ -708,13 +706,13 @@ async fn list_measurements_handler(
         }
     }
 
-    let parse_window = |label: &str, v: &Option<String>| match v.as_deref().filter(|s| !s.is_empty())
-    {
-        Some(s) => parse_time(s)
-            .map(Some)
-            .ok_or_else(|| bad_request(format!("Invalid '{label}' time: {s}"))),
-        None => Ok(None),
-    };
+    let parse_window =
+        |label: &str, v: &Option<String>| match v.as_deref().filter(|s| !s.is_empty()) {
+            Some(s) => parse_time(s)
+                .map(Some)
+                .ok_or_else(|| bad_request(format!("Invalid '{label}' time: {s}"))),
+            None => Ok(None),
+        };
     let since = parse_window("since", &params.since)?;
     let until = parse_window("until", &params.until)?;
 

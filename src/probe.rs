@@ -431,7 +431,8 @@ pub fn validate_json_probe(probe: &Value) -> Result<(), String> {
                         if port == 0 || port > u16::MAX as u64 {
                             return Err(format!(
                                 "Invalid {} (must be 1-65535; for ICMP/ICMPv6 ports are ignored by the probe, use any non-zero value e.g. 1): {}",
-                                field_name.to_lowercase(), port
+                                field_name.to_lowercase(),
+                                port
                             ));
                         }
                     } else {
