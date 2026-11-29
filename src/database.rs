@@ -258,7 +258,7 @@ impl MockStorage {
             )
             .collect();
 
-        records.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+        records.sort_by_key(|r| std::cmp::Reverse(r.timestamp));
         records.into_iter().take(limit as usize).collect()
     }
 }
@@ -812,8 +812,10 @@ impl Database {
                 let total_sent_probes: i64 = records.iter().map(|r| r.sent_probes as i64).sum();
                 let completed_agents = records.iter().filter(|r| r.is_complete).count() as i64;
                 // Terminal when every agent is complete or cancelled (mirrors the view).
-                let terminal_agents =
-                    records.iter().filter(|r| r.is_complete || r.cancelled).count() as i64;
+                let terminal_agents = records
+                    .iter()
+                    .filter(|r| r.is_complete || r.cancelled)
+                    .count() as i64;
                 let measurement_complete = terminal_agents == total_agents;
                 let measurement_cancelled = records.iter().any(|r| r.cancelled);
                 let started_at = records.iter().map(|r| r.created_at).min().unwrap();
@@ -860,7 +862,9 @@ impl Database {
                         for state in &filter.status {
                             match state {
                                 MeasurementState::Complete => {
-                                    sep.push("(measurement_complete AND NOT measurement_cancelled)");
+                                    sep.push(
+                                        "(measurement_complete AND NOT measurement_cancelled)",
+                                    );
                                 }
                                 MeasurementState::InProgress => {
                                     sep.push("(NOT measurement_complete)");
@@ -929,8 +933,10 @@ impl Database {
                         let total_agents = records.len() as i64;
                         let completed_agents =
                             records.iter().filter(|r| r.is_complete).count() as i64;
-                        let terminal_agents =
-                            records.iter().filter(|r| r.is_complete || r.cancelled).count() as i64;
+                        let terminal_agents = records
+                            .iter()
+                            .filter(|r| r.is_complete || r.cancelled)
+                            .count() as i64;
                         MeasurementStatus {
                             measurement_id,
                             user_hash: user_hash.to_string(),
@@ -1046,7 +1052,7 @@ impl Database {
                     .cloned()
                     .collect();
 
-                records.sort_by(|a, b| a.created_at.cmp(&b.created_at));
+                records.sort_by_key(|a| a.created_at);
                 Ok(records)
             }
         }
@@ -1125,7 +1131,10 @@ mod tests {
             "postgresql://[2a06:de00:50:cafe:10::116]:5432/saimiris?user=postgres&password=hunter2&sslmode=disable",
         );
         assert!(!target.contains("hunter2"), "password leaked in {target}");
-        assert!(!target.contains("password"), "credential leaked in {target}");
+        assert!(
+            !target.contains("password"),
+            "credential leaked in {target}"
+        );
         assert_eq!(target, "[2a06:de00:50:cafe:10::116]:5432/saimiris");
     }
 
@@ -1595,7 +1604,10 @@ mod tests {
         let r = db
             .list_user_measurements(
                 user,
-                &with_status(vec![MeasurementState::Complete, MeasurementState::Cancelled]),
+                &with_status(vec![
+                    MeasurementState::Complete,
+                    MeasurementState::Cancelled,
+                ]),
             )
             .await
             .unwrap();
@@ -1641,7 +1653,10 @@ mod tests {
         let r = db
             .list_user_measurements(
                 user,
-                &MeasurementListFilter { since: Some(t_inprogress), ..base.clone() },
+                &MeasurementListFilter {
+                    since: Some(t_inprogress),
+                    ..base.clone()
+                },
             )
             .await
             .unwrap();
@@ -1651,7 +1666,10 @@ mod tests {
         let r = db
             .list_user_measurements(
                 user,
-                &MeasurementListFilter { until: Some(t_inprogress), ..base.clone() },
+                &MeasurementListFilter {
+                    until: Some(t_inprogress),
+                    ..base.clone()
+                },
             )
             .await
             .unwrap();
@@ -1698,14 +1716,22 @@ mod tests {
             .await
             .unwrap();
 
-        let before = db.get_measurement_status(m, user_hash).await.unwrap().unwrap();
+        let before = db
+            .get_measurement_status(m, user_hash)
+            .await
+            .unwrap()
+            .unwrap();
         assert!(!before.measurement_complete);
         assert!(!before.measurement_cancelled);
 
         // Cancel marks the unfinished agent row -> 1 row changed.
         assert_eq!(db.cancel_measurement(m, user_hash).await.unwrap(), 1);
 
-        let after = db.get_measurement_status(m, user_hash).await.unwrap().unwrap();
+        let after = db
+            .get_measurement_status(m, user_hash)
+            .await
+            .unwrap()
+            .unwrap();
         assert!(after.measurement_complete); // terminal now
         assert!(after.measurement_cancelled);
         assert_eq!(after.completed_agents, 0); // cancelled is not "completed"

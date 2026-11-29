@@ -101,7 +101,7 @@ mod tests {
             }
             IpAddr::V4(_) => {
                 // IPv4 is also valid
-                assert!(false, "Expected IPv6 but got IPv4");
+                panic!("Expected IPv6 but got IPv4");
             }
         }
 
