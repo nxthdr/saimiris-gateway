@@ -258,7 +258,7 @@ impl MockStorage {
             )
             .collect();
 
-        records.sort_by(|a, b| b.timestamp.cmp(&a.timestamp));
+        records.sort_by_key(|r| std::cmp::Reverse(r.timestamp));
         records.into_iter().take(limit as usize).collect()
     }
 }
@@ -1052,7 +1052,7 @@ impl Database {
                     .cloned()
                     .collect();
 
-                records.sort_by(|a, b| a.created_at.cmp(&b.created_at));
+                records.sort_by_key(|a| a.created_at);
                 Ok(records)
             }
         }

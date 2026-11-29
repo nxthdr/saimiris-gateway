@@ -50,7 +50,7 @@ fn bench_probe_deserialization(c: &mut Criterion) {
             b.iter(|| {
                 // This is the operation we're benchmarking
                 let request: SubmitProbesRequest =
-                    serde_json::from_str(&black_box(&json_str)).unwrap();
+                    serde_json::from_str(black_box(&json_str)).unwrap();
 
                 // Return the length to ensure the compiler doesn't optimize away the deserialization
                 black_box(request.probes.len())

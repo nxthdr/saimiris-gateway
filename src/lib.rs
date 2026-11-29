@@ -15,7 +15,6 @@ use axum::{
     response::Response,
     routing::{get, post},
 };
-use hex;
 use ipnet::Ipv6Net;
 use metrics::{counter, gauge};
 use rdkafka::message::{Header, OwnedHeaders};
@@ -413,31 +412,31 @@ async fn submit_probes(
 
         if let IpAddr::V6(ipv6_addr) = ip_addr {
             // Get the agent to check its IPv6 prefix
-            if let Some(agent) = state.agent_store.get(&agent_meta.id).await {
-                if let Some(config) = &agent.config {
-                    // Check if any of the agent's configurations have an IPv6 prefix
-                    let mut valid_ip = false;
-                    for agent_config in config {
-                        if let Some(ref prefix) = agent_config.src_ipv6_prefix {
-                            if validate_user_ipv6(ipv6_addr, prefix, user_id) {
-                                valid_ip = true;
-                                break;
-                            }
-                        }
+            if let Some(agent) = state.agent_store.get(&agent_meta.id).await
+                && let Some(config) = &agent.config
+            {
+                // Check if any of the agent's configurations have an IPv6 prefix
+                let mut valid_ip = false;
+                for agent_config in config {
+                    if let Some(ref prefix) = agent_config.src_ipv6_prefix
+                        && validate_user_ipv6(ipv6_addr, prefix, user_id)
+                    {
+                        valid_ip = true;
+                        break;
                     }
-                    if !valid_ip {
-                        debug!(
-                            "User {} attempted to use IP {} which is not within their allocated prefix",
-                            auth_info.sub, ip_addr
-                        );
-                        return Err((
-                            StatusCode::FORBIDDEN,
-                            Json(serde_json::json!({
-                                "error": 403,
-                                "message": format!("IP address {} is not within your allocated prefix", ip_addr)
-                            })),
-                        ));
-                    }
+                }
+                if !valid_ip {
+                    debug!(
+                        "User {} attempted to use IP {} which is not within their allocated prefix",
+                        auth_info.sub, ip_addr
+                    );
+                    return Err((
+                        StatusCode::FORBIDDEN,
+                        Json(serde_json::json!({
+                            "error": 403,
+                            "message": format!("IP address {} is not within your allocated prefix", ip_addr)
+                        })),
+                    ));
                 }
             }
         }
@@ -487,10 +486,10 @@ async fn submit_probes(
     for agent_meta in &request.metadata {
         if let Some(agent) = state.agent_store.get(&agent_meta.id).await {
             // Only include healthy agents
-            if let Some(health) = &agent.health {
-                if health.healthy {
-                    assigned_agents.push(agent_meta.clone());
-                }
+            if let Some(health) = &agent.health
+                && health.healthy
+            {
+                assigned_agents.push(agent_meta.clone());
             }
         }
     }
@@ -1194,9 +1193,7 @@ fn generate_deterministic_user_id(user_hash: &str) -> u32 {
     const MIN_USER_ID: u32 = 1000;
     const MAX_USER_ID: u32 = 0xFFFF_FF00; // Leave some headroom
 
-    if hash_u32 < MIN_USER_ID {
-        MIN_USER_ID + (hash_u32 % (MAX_USER_ID - MIN_USER_ID))
-    } else if hash_u32 > MAX_USER_ID {
+    if !(MIN_USER_ID..=MAX_USER_ID).contains(&hash_u32) {
         MIN_USER_ID + (hash_u32 % (MAX_USER_ID - MIN_USER_ID))
     } else {
         hash_u32

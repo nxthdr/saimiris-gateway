@@ -352,8 +352,7 @@ pub fn deserialize_probes_batch(
     // Estimate and preallocate based on expected sizes
     let avg_probe_size = 64; // Reasonable estimate for a serialized probe
     let estimated_probes_per_batch = max_batch_size / avg_probe_size;
-    let estimated_batch_count =
-        (json_probes.len() + estimated_probes_per_batch - 1) / estimated_probes_per_batch;
+    let estimated_batch_count = json_probes.len().div_ceil(estimated_probes_per_batch);
     let mut batches = Vec::with_capacity(estimated_batch_count);
 
     // Start with a single batch
@@ -538,7 +537,7 @@ mod tests {
         let probes = vec![valid_probe.clone(), invalid_probe.clone()];
 
         assert!(validate_probes(&probes).is_err());
-        assert!(validate_probes(&vec![valid_probe]).is_ok());
+        assert!(validate_probes(&[valid_probe]).is_ok());
     }
 
     #[test]
@@ -739,7 +738,7 @@ mod tests {
         // Test batch deserialization
         let batches =
             deserialize_probes_batch(&probes, 10000).expect("Failed to deserialize batch");
-        assert!(batches.len() > 0);
+        assert!(!batches.is_empty());
 
         // A batch with an invalid probe should cause an error
         let invalid_probes = vec![
